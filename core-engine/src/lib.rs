@@ -1,3 +1,7 @@
+mod memory;
+
+pub use memory::{CoreEngine, EngineError, ExcuseEntry, TaskItem};
+
 uniffi::setup_scaffolding!();
 
 #[uniffi::export]
