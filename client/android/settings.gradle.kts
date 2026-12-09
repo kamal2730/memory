@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Nika"
+rootProject.name = "Memory"
 include(":app")
  

@@ -9,7 +9,7 @@ val uniffiOutDir = layout.buildDirectory.dir("generated/uniffi")
 val jniLibsOutDir = layout.buildDirectory.dir("rustJniLibs")
 
 android {
-    namespace = "com.example.nika"
+    namespace = "com.example.memory"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -17,7 +17,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.nika"
+        applicationId = "com.example.memory"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

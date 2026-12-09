@@ -1,4 +1,4 @@
-package com.example.nika
+package com.example.memory
 
 import org.junit.Test
 

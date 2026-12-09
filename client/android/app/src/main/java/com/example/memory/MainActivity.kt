@@ -1,4 +1,4 @@
-package com.example.nika
+package com.example.memory
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,7 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.nika.ui.theme.NikaTheme
+import com.example.memory.ui.theme.MemoryTheme
 import uniffi.core_engine.CoreEngine
 import uniffi.core_engine.TaskItem
 import java.io.File
@@ -23,11 +23,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val dbPath = File(filesDir, "nika_memory.db").absolutePath
+        val dbPath = File(filesDir, "memory.db").absolutePath
         engine = CoreEngine(dbPath)
 
         setContent {
-            NikaTheme {
+            MemoryTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     TaskPersistenceTestScreen(
                         engine = engine,
