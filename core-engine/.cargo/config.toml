@@ -1,2 +1,4 @@
 [target.aarch64-linux-android]
 rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+[env]
+CMAKE_ARGS = "-DLLAMA_OPENSSL=OFF -DGGML_LLAMAFILE=OFF"
