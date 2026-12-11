@@ -15,9 +15,13 @@ import com.example.memory.ui.theme.MemoryTheme
 import uniffi.core_engine.CoreEngine
 import uniffi.core_engine.TaskItem
 import java.io.File
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
 
 class MainActivity : ComponentActivity() {
     private lateinit var engine: CoreEngine
+    private lateinit var modelManager: ModelManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,12 +29,14 @@ class MainActivity : ComponentActivity() {
 
         val dbPath = File(filesDir, "memory.db").absolutePath
         engine = CoreEngine(dbPath)
+        modelManager = ModelManager(applicationContext)
 
         setContent {
             MemoryTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     TaskPersistenceTestScreen(
                         engine = engine,
+                        modelManager = modelManager,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -40,7 +46,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun TaskPersistenceTestScreen(engine: CoreEngine, modifier: Modifier = Modifier) {
+fun TaskPersistenceTestScreen(engine: CoreEngine,modelManager: ModelManager,modifier: Modifier = Modifier) {
     var inputTitle by remember { mutableStateOf("") }
     var tasks by remember { mutableStateOf(engine.fetchTasks()) }
 
@@ -50,6 +56,28 @@ fun TaskPersistenceTestScreen(engine: CoreEngine, modifier: Modifier = Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        val scope = rememberCoroutineScope()
+        var job by remember { mutableStateOf<Job?>(null) }
+        var state by remember {
+            mutableStateOf<DownloadState>(
+                if (modelManager.isModelReady()) DownloadState.Completed(modelManager.getModelFile())
+                else DownloadState.Idle
+            )
+        }
+
+        when (val s = state) {
+            is DownloadState.Idle -> Button(onClick = { job = scope.launch { modelManager.downloadModel().collect { state = it } } }) { Text("Download Model") }
+            is DownloadState.Downloading -> {
+                LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${s.downloadedMb}/${s.totalMb} MB (${(s.progress * 100).toInt()}%)")
+                    TextButton(onClick = { job?.cancel(); state = DownloadState.Idle }) { Text("Cancel") }
+                }
+            }
+            is DownloadState.Completed -> OutlinedButton(onClick = { s.modelFile.delete(); state = DownloadState.Idle }) { Text("Ready (${s.modelFile.length() / (1024 * 1024)} MB) - Delete") }
+            is DownloadState.Error -> Button(onClick = { job = scope.launch { modelManager.downloadModel().collect { state = it } } }) { Text("Error: ${s.message} - Retry") }
+        }
+
         Text("Local SQLite Memory Check", style = MaterialTheme.typography.titleLarge)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
