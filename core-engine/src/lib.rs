@@ -1,4 +1,5 @@
 mod memory;
+mod llm;
 
 pub use memory::{CoreEngine, EngineError, ExcuseEntry, TaskItem};
 

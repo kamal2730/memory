@@ -17,6 +17,8 @@ import uniffi.core_engine.TaskItem
 import java.io.File
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 
 class MainActivity : ComponentActivity() {
@@ -74,7 +76,45 @@ fun TaskPersistenceTestScreen(engine: CoreEngine,modelManager: ModelManager,modi
                     TextButton(onClick = { job?.cancel(); state = DownloadState.Idle }) { Text("Cancel") }
                 }
             }
-            is DownloadState.Completed -> OutlinedButton(onClick = { s.modelFile.delete(); state = DownloadState.Idle }) { Text("Ready (${s.modelFile.length() / (1024 * 1024)} MB) - Delete") }
+            is DownloadState.Completed -> {
+                var loadStatus by remember { mutableStateOf<String?>(null) }
+                var isLoading by remember { mutableStateOf(false) }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = !isLoading,
+                        onClick = {
+                            isLoading = true
+                            loadStatus = "Loading GGUF into RAM..."
+                            scope.launch {
+                                loadStatus = try {
+                                    withContext(Dispatchers.IO) {
+                                        engine.loadModel(s.modelFile.absolutePath)
+                                    }
+                                } catch (e: Exception) {
+                                    "Error: ${e.message}"
+                                } finally {
+                                    isLoading = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text(if (isLoading) "Loading..." else "Load Model")
+                    }
+
+                    OutlinedButton(onClick = {
+                        s.modelFile.delete()
+                        loadStatus = null
+                        state = DownloadState.Idle
+                    }) {
+                        Text("Delete (${s.modelFile.length() / (1024 * 1024)} MB)")
+                    }
+                }
+
+                loadStatus?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             is DownloadState.Error -> Button(onClick = { job = scope.launch { modelManager.downloadModel().collect { state = it } } }) { Text("Error: ${s.message} - Retry") }
         }
 

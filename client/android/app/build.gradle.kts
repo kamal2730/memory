@@ -44,9 +44,9 @@ android {
     }
     sourceSets {
         getByName("main") {
-            jniLibs.srcDir(jniLibsOutDir.get().asFile)
-            java.srcDir(uniffiOutDir.get().asFile)
-            kotlin.srcDir(uniffiOutDir.get().asFile)
+            jniLibs.directories.add(jniLibsOutDir.get().asFile.absolutePath)
+            java.directories.add(uniffiOutDir.get().asFile.absolutePath)
+            kotlin.directories.add(uniffiOutDir.get().asFile.absolutePath)
         }
     }
 }
@@ -72,12 +72,40 @@ dependencies {
 
 val buildRustCore by tasks.registering(Exec::class) {
     workingDir = rustProjectDir
+    val sdkDirProvider = androidComponents.sdkComponents.sdkDirectory
+    val outPath = jniLibsOutDir.get().asFile.absolutePath
+
+    doFirst {
+        val sdkDir = sdkDirProvider.get().asFile
+        val ndkDir = File(sdkDir, "ndk").listFiles()
+            ?.filter { it.isDirectory && !it.name.startsWith(".") }
+            ?.maxByOrNull { it.name }
+            ?: error("No NDK folder found in ${sdkDir}/ndk")
+
+        environment("ANDROID_NDK_ROOT", ndkDir.absolutePath)
+        environment("ANDROID_NDK_HOME", ndkDir.absolutePath)
+    }
+
     commandLine(
         cargoBin, "ndk",
         "-t", "arm64-v8a",
-        "-o", jniLibsOutDir.get().asFile.absolutePath,
+        "-P", "26",
+        "-o", outPath,
         "build"
     )
+
+    doLast {
+        val sdkDir = sdkDirProvider.get().asFile
+        val ndkDir = File(sdkDir, "ndk").listFiles()
+            ?.filter { it.isDirectory && !it.name.startsWith(".") }
+            ?.maxByOrNull { it.name }!!
+
+        val libcShared = File(
+            ndkDir,
+            "toolchains/llvm/prebuilt/darwin-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+        )
+        libcShared.copyTo(File(outPath, "arm64-v8a/libc++_shared.so"), overwrite = true)
+    }
 }
 
 val generateUniFFIBindings by tasks.registering(Exec::class) {

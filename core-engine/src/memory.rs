@@ -36,6 +36,7 @@ pub struct ExcuseEntry {
 #[derive(uniffi::Object)]
 pub struct CoreEngine {
     conn: Mutex<Connection>,
+    pub(crate) llm: Mutex<crate::llm::LlmState>,
 }
 
 #[uniffi::export]
@@ -63,6 +64,7 @@ impl CoreEngine {
         )?;
         Ok(Self {
             conn: Mutex::new(conn),
+            llm: Mutex::new(crate::llm::LlmState::default()),
         })
     }
 

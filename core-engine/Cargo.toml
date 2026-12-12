@@ -15,3 +15,4 @@ path = "uniffi-bindgen.rs"
 uniffi = { version = "0.32", features = ["cli"] }
 rusqlite = { version = "0.38", features = ["bundled"] }
 thiserror = "2.0"
+llama-cpp-2 = "0.1.161"
