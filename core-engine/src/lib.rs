@@ -1,11 +1,9 @@
-mod memory;
-mod llm;
+pub mod domain;
+pub mod ffi;
+pub mod infra;
 
-pub use memory::{CoreEngine, EngineError, ExcuseEntry, TaskItem};
+pub use domain::error::EngineError;
+pub use domain::model::{ExcuseEntry, TaskItem};
+pub use ffi::{CoreEngine, DownloadHandle, DownloadProgressCallback, get_engine_status};
 
 uniffi::setup_scaffolding!();
-
-#[uniffi::export]
-pub fn get_engine_status() -> String {
-    "Rust Core Engine connected via UniFFI!".to_string()
-}
